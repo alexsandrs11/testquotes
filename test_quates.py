@@ -6,23 +6,25 @@ import hashlib
 import base64
 import time
 import uuid
+import os
+from dotenv import load_dotenv
 
-# ==== ТВОИ ДАННЫЕ ====
-WEB_API_ID = "7d5a3148-b8cd-4979-beca-7f305a057e5d"
-WEB_API_KEY = "YGABkSMYAFk4Ystn"     # это "api_key"
-WEB_API_SECRET = "CPqfnyyERjcSd4FnsrRY7r2XYdqa3erysYqCaXyEjA3ye3MtEw7E9p5kYCsjfyNK"  # добавь сюда свой secret
-DEVICE_ID = "my-device-id"
-APP_SESSION_ID = "my-session-id"
+# Загружаем переменные окружения
+load_dotenv()
+
+WEB_API_ID = os.getenv("WEB_API_ID")
+WEB_API_KEY = os.getenv("WEB_API_KEY")
+WEB_API_SECRET = os.getenv("WEB_API_SECRET")
+DEVICE_ID = os.getenv("DEVICE_ID")
+APP_SESSION_ID = os.getenv("APP_SESSION_ID")
 
 WS_URL = "wss://marginalttlivewebapi.fxopen.net/feed"
 
-# ==== ПОДПИСЬ ====
 def make_signature(ts_ms):
     msg = f"{ts_ms}{WEB_API_ID}{WEB_API_KEY}".encode("utf-8")
     dig = hmac.new(WEB_API_SECRET.encode("utf-8"), msg, hashlib.sha256).digest()
     return base64.b64encode(dig).decode("utf-8")
 
-# ==== ЛОГИН ====
 def build_login():
     ts_ms = str(int(time.time() * 1000))
     signature = make_signature(ts_ms)
@@ -40,7 +42,6 @@ def build_login():
         }
     }
 
-# ==== ПОДПИСКА ====
 def build_subscribe(symbol="EURUSD", depth=1, freq=1):
     return {
         "Id": str(uuid.uuid4()),
@@ -54,7 +55,6 @@ def build_subscribe(symbol="EURUSD", depth=1, freq=1):
         }
     }
 
-# ==== ОСНОВНОЙ ЦИКЛ ====
 async def run():
     async with websockets.connect(WS_URL) as ws:
         print("Соединение установлено")
@@ -66,7 +66,6 @@ async def run():
         login_resp = await ws.recv()
         print("Ответ на авторизацию:", login_resp)
 
-        # если ошибка — завершаем
         if '"Error"' in login_resp:
             print("Авторизация не удалась")
             return
@@ -81,7 +80,3 @@ async def run():
 
 if __name__ == "__main__":
     asyncio.run(run())
-
-
-
-
